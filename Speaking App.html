@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpokenAI - Handsome Mr. Park's Pronunciation Lab</title>
+    <!-- Tailwind CSS Play CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                            accent: '#10b981',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #6b7280;
+        }
+        
+        /* Gradients and animations */
+        .glass-panel {
+            background: rgba(24, 24, 27, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(63, 63, 70, 0.4);
+        }
+        
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 0.2; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(1.05); }
+        }
+        .animate-pulse-slow {
+            animation: pulse-slow 4s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-[#09090b] text-zinc-100 min-h-screen font-sans overflow-x-hidden relative flex flex-col">
+
+    <!-- Background glowing accents -->
+    <div class="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-brand-700/10 blur-[120px] pointer-events-none z-0"></div>
+    <div class="absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full bg-brand-accent/5 blur-[120px] pointer-events-none z-0"></div>
+
+    <!-- Navigation / Header -->
+    <header class="relative z-10 border-b border-zinc-800/80 bg-zinc-950/60 backdrop-blur-md px-6 py-4">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-teal-400 flex items-center justify-center shadow-lg shadow-brand-500/20">
+                    <i class="ph-bold ph-microphone-stage text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent">Spoken<span class="text-brand-500">AI</span></h1>
+                    <p class="text-[10px] text-zinc-400 font-semibold tracking-wide uppercase">Handsome Mr. Park's English Lab ⚡</p>
+                </div>
+            </div>
+
+            <!-- API Status & Key Settings -->
+            <div class="flex items-center gap-4">
+                <div class="hidden sm:flex items-center gap-2 bg-zinc-900 px-3 py-1.5 rounded-lg border border-zinc-800 text-xs">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span class="text-zinc-400 font-medium">Gemini Pro Multimodal Active</span>
+                </div>
+                <button onclick="toggleSettingsModal()" class="p-2 bg-zinc-900 hover:bg-zinc-800 rounded-lg text-zinc-400 hover:text-white transition-all border border-zinc-800" title="API Key 설정">
+                    <i class="ph ph-gear text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 relative z-10">
+
+        <!-- Left Panel: Lesson & Speak Zone (Col 7) -->
+        <section class="lg:col-span-7 flex flex-col gap-6">
+            
+            <!-- Target Sentence Selection & Custom Input -->
+            <div class="glass-panel p-6 rounded-2xl flex flex-col gap-5 shadow-xl">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <i class="ph ph-book-open text-brand-500 text-xl"></i>
+                        <h2 class="text-md font-bold text-zinc-200">연습할 문장 선택</h2>
+                    </div>
+                    <!-- Levels selector -->
+                    <div class="flex bg-zinc-900 p-1 rounded-lg border border-zinc-800 text-xs">
+                        <button onclick="changeDifficulty('easy')" id="btn-easy" class="px-3 py-1 rounded-md bg-brand-600 text-white font-medium transition-all">Easy</button>
+                        <button onclick="changeDifficulty('medium')" id="btn-medium" class="px-3 py-1 rounded-md text-zinc-400 hover:text-zinc-200 transition-all">Medium</button>
+                        <button onclick="changeDifficulty('hard')" id="btn-hard" class="px-3 py-1 rounded-md text-zinc-400 hover:text-zinc-200 transition-all">Hard</button>
+                    </div>
+                </div>
+
+                <!-- Sentence List Accordion/Selector -->
+                <div id="sentence-list" class="grid grid-cols-1 gap-2.5 max-h-[180px] overflow-y-auto pr-1">
+                    <!-- Loaded dynamically via JS -->
+                </div>
+
+                <!-- Custom Input Area -->
+                <div class="border-t border-zinc-800/80 pt-4 flex flex-col gap-2">
+                    <label class="text-xs text-zinc-400 flex items-center justify-between">
+                        <span>💡 Mr. Park의 특별 교실: 직접 문장 입력하여 연습하기</span>
+                        <span id="custom-char-count" class="text-zinc-500">0 / 120자</span>
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="text" id="custom-sentence-input" placeholder="연습하고 싶은 재미있는 영어 문장을 이곳에 입력하세요." 
+                               class="flex-1 bg-zinc-950/80 border border-zinc-800/80 focus:border-brand-500 rounded-xl px-4 py-3 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-brand-500/30 transition-all"
+                               maxlength="120">
+                        <button onclick="useCustomSentence()" class="px-4 py-3 bg-zinc-800 hover:bg-zinc-700 active:scale-95 rounded-xl text-sm font-semibold text-zinc-200 transition-all border border-zinc-700/80 flex items-center gap-1.5">
+                            적용 <i class="ph ph-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Focus/Active Arena -->
+            <div class="glass-panel p-6 rounded-2xl flex flex-col justify-between flex-1 min-h-[380px] shadow-xl relative overflow-hidden">
+                <div class="absolute inset-0 bg-gradient-to-b from-brand-600/5 to-transparent pointer-events-none"></div>
+                
+                <!-- Target Sentence Header -->
+                <div class="relative z-10 flex items-start justify-between gap-4">
+                    <div class="flex flex-col gap-1">
+                        <span class="text-xs text-brand-500 font-bold tracking-widest uppercase font-mono">Target Sentence</span>
+                        <div class="flex items-center gap-2">
+                            <span id="sentence-difficulty-badge" class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold font-mono">EASY</span>
+                            <span id="sentence-translation" class="text-xs text-zinc-400">안녕하세요, 오늘 하루 어떠신가요?</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Native Audio Play Trigger (Gemini 2.5 TTS) -->
+                    <button id="btn-tts" onclick="playNativePronunciation()" class="flex items-center gap-2 px-3 py-1.5 bg-brand-600/10 hover:bg-brand-600/20 text-brand-400 hover:text-brand-300 rounded-xl border border-brand-500/20 transition-all text-xs font-semibold">
+                        <i id="tts-icon" class="ph-bold ph-speaker-high text-sm"></i>
+                        <span id="tts-text">원어민 발음 듣기</span>
+                    </button>
+                </div>
+
+                <!-- Giant English Display -->
+                <div class="relative z-10 my-8 py-4">
+                    <p id="target-sentence-text" class="text-2.5xl md:text-4xl font-extrabold text-white tracking-wide leading-relaxed drop-shadow-sm select-all">
+                        Hello, how are you doing today?
+                    </p>
+                </div>
+
+                <!-- Recording Visualizer & Controls -->
+                <div class="relative z-10 pt-4 border-t border-zinc-800/60 flex flex-col gap-4">
+                    
+                    <!-- Safety Guard Alert (Hidden by default, shown if permission is denied) -->
+                    <div id="mic-warning-box" class="hidden bg-amber-500/10 border border-amber-500/30 p-3 rounded-xl flex flex-col gap-2">
+                        <div class="flex items-start gap-2 text-xs text-amber-400">
+                            <i class="ph ph-warning-circle text-base flex-shrink-0 mt-0.5"></i>
+                            <div>
+                                <span class="font-bold">마이크 사용에 문제가 감지되었습니다:</span>
+                                <p class="text-[11px] text-zinc-400 mt-0.5">Iframe 보안 환경 또는 브라우저 설정으로 마이크 권한이 제한되었습니다. 아래 비상 우회 수단을 사용해 보세요!</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <!-- Backup audio file upload -->
+                            <label class="cursor-pointer px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white rounded-lg text-[11px] font-semibold border border-zinc-800 transition-all flex items-center gap-1.5">
+                                <i class="ph ph-upload-simple"></i> 음성 파일(.wav/.mp3) 올리기
+                                <input type="file" id="fallback-file-input" accept="audio/*" class="hidden" onchange="handleFallbackAudioUpload(event)">
+                            </label>
+                            <!-- Virtual Sim analysis -->
+                            <button onclick="triggerSimulatedAnalysis()" class="px-3 py-1.5 bg-brand-600/20 hover:bg-brand-600/35 text-brand-300 rounded-lg text-[11px] font-semibold border border-brand-500/30 transition-all flex items-center gap-1.5">
+                                <i class="ph ph-sparkles"></i> 모의 가상 발음 분석하기
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Live Canvas Waveform -->
+                    <div class="relative w-full h-16 bg-zinc-950/60 rounded-xl overflow-hidden border border-zinc-900/80 flex items-center justify-center">
+                        <canvas id="waveform" class="w-full h-full absolute inset-0"></canvas>
+                        <!-- Updated visualizer overlay with live volume indicators -->
+                        <div id="visualizer-overlay" class="absolute pointer-events-none text-xs text-zinc-500 flex items-center gap-1.5">
+                            <i class="ph ph-wave-sine"></i> 마이크 준비 완료 (실시간 성량 모니터 활성화)
+                        </div>
+                    </div>
+
+                    <!-- Buttons Group -->
+                    <div class="flex items-center justify-between gap-4">
+                        <!-- Playback recorded voice -->
+                        <button id="btn-play-recorded" disabled onclick="playRecordedAudio()" 
+                                class="flex items-center gap-2 px-4 py-3 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-30 disabled:pointer-events-none rounded-xl border border-zinc-800 text-sm font-semibold transition-all">
+                            <i class="ph-bold ph-play"></i> 녹음된 내 음성 듣기
+                        </button>
+
+                        <!-- Main Recording Toggle -->
+                        <button id="btn-record" onclick="toggleRecording()" 
+                                class="flex items-center gap-3 px-6 py-3 bg-rose-600 hover:bg-rose-500 hover:shadow-lg hover:shadow-rose-600/20 active:scale-95 text-white font-bold rounded-xl transition-all shadow-md">
+                            <span class="relative flex h-3 w-3">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
+                                <span id="record-dot" class="relative inline-flex rounded-full h-3 w-3 bg-white"></span>
+                            </span>
+                            <span id="record-btn-text">말하기 시작</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Panel: Analytics Dashboard (Col 5) -->
+        <section class="lg:col-span-5 flex flex-col gap-6">
+            
+            <!-- Result Overview / State Display -->
+            <div id="result-status-card" class="glass-panel p-6 rounded-2xl flex flex-col gap-5 shadow-xl min-h-[300px] justify-center items-center text-center">
+                <div class="w-16 h-16 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-500 text-2xl mb-2">
+                    <i class="ph ph-chart-bar"></i>
+                </div>
+                <h3 class="font-bold text-zinc-300">발음 분석 피드백 대시보드</h3>
+                <p class="text-xs text-zinc-500 max-w-xs leading-relaxed">
+                    선택한 문장의 <strong class="text-brand-400">원어민 발음</strong>을 듣고 소리 내어 연습해 본 뒤, 아래 마이크 버튼을 눌러 정확하게 읽어보세요!
+                </p>
+                <div class="flex items-center gap-1.5 text-[10px] text-zinc-600 bg-zinc-950 px-2.5 py-1 rounded-full border border-zinc-900">
+                    <i class="ph ph-shield-check"></i>
+                    <span>Real-time Audio Analyzer Powered by Gemini</span>
+                </div>
+            </div>
+
+            <!-- Analyzing State Loader -->
+            <div id="analyzing-card" class="hidden glass-panel p-6 rounded-2xl flex flex-col gap-6 shadow-xl min-h-[400px] justify-center items-center text-center">
+                <div class="relative w-24 h-24 flex items-center justify-center">
+                    <div class="absolute inset-0 rounded-full border-4 border-zinc-800"></div>
+                    <div class="absolute inset-0 rounded-full border-4 border-t-brand-500 animate-spin"></div>
+                    <i class="ph ph-brain text-4xl text-brand-400 animate-pulse"></i>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <h3 class="font-bold text-zinc-200">AI 정밀 분석 진행 중...</h3>
+                    <p class="text-xs text-zinc-400 max-w-xs">음성 발음 구조와 성대 파동을 해체하여 유창성, 정확성 및 인토네이션을 정밀하게 모델링하는 중입니다.</p>
+                </div>
+                <div class="text-[10px] text-brand-400 bg-brand-500/10 px-3 py-1.5 rounded-lg border border-brand-500/20 font-mono animate-bounce">
+                    Evaluating with Gemini-2.5-Flash...
+                </div>
+            </div>
+
+            <!-- Full Result Diagnostics Panel -->
+            <div id="diagnostics-card" class="hidden flex flex-col gap-6">
+                
+                <!-- Main Core Scores -->
+                <div class="glass-panel p-6 rounded-2xl shadow-xl flex flex-col gap-5">
+                    <h3 class="text-sm font-bold text-zinc-300 flex items-center gap-1.5 border-b border-zinc-800/80 pb-3">
+                        <i class="ph ph-crown text-amber-500"></i> 발음 평가 성적서
+                    </h3>
+
+                    <!-- Score Radial & Sub metrics -->
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+                        <!-- Left Circular Score (Col 5) -->
+                        <div class="sm:col-span-5 flex flex-col items-center justify-center relative">
+                            <div class="relative w-32 h-32 flex items-center justify-center">
+                                <svg class="absolute -rotate-90 w-full h-full" viewBox="0 0 100 100">
+                                    <circle cx="50" cy="50" r="42" stroke="#1f2937" stroke-width="8" fill="transparent" />
+                                    <circle id="score-circle" cx="50" cy="50" r="42" stroke="#6366f1" stroke-width="8" fill="transparent" stroke-dasharray="264" stroke-dashoffset="66" stroke-linecap="round" class="transition-all duration-1000" />
+                                </svg>
+                                <div class="flex flex-col items-center justify-center">
+                                    <span id="diagnostic-score-overall" class="text-3.5xl font-extrabold text-white">85</span>
+                                    <span class="text-[10px] text-zinc-500 font-bold uppercase tracking-wider">Overall</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Metric Sliders (Col 7) -->
+                        <div class="sm:col-span-7 flex flex-col gap-3.5">
+                            <!-- Accuracy -->
+                            <div class="flex flex-col gap-1">
+                                <div class="flex justify-between text-xs font-semibold">
+                                    <span class="text-zinc-400 flex items-center gap-1">정확도 (Accuracy)</span>
+                                    <span id="score-accuracy" class="text-emerald-400">90%</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                                    <div id="bar-accuracy" class="h-full bg-emerald-500 rounded-full transition-all duration-1000" style="width: 90%"></div>
+                                </div>
+                            </div>
+                            <!-- Fluency -->
+                            <div class="flex flex-col gap-1">
+                                <div class="flex justify-between text-xs font-semibold">
+                                    <span class="text-zinc-400 flex items-center gap-1">유창성 (Fluency)</span>
+                                    <span id="score-fluency" class="text-brand-400">82%</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                                    <div id="bar-fluency" class="h-full bg-brand-500 rounded-full transition-all duration-1000" style="width: 82%"></div>
+                                </div>
+                            </div>
+                            <!-- Intonation -->
+                            <div class="flex flex-col gap-1">
+                                <div class="flex justify-between text-xs font-semibold">
+                                    <span class="text-zinc-400 flex items-center gap-1">억양 (Intonation)</span>
+                                    <span id="score-intonation" class="text-teal-400 font-bold">88%</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                                    <div id="bar-intonation" class="h-full bg-teal-400 rounded-full transition-all duration-1000" style="width: 88%"></div>
+                                </div>
+                            </div>
+                            <!-- Speed -->
+                            <div class="flex flex-col gap-1">
+                                <div class="flex justify-between text-xs font-semibold">
+                                    <span class="text-zinc-400 flex items-center gap-1">속도 (Speed)</span>
+                                    <span id="score-speed" class="text-yellow-400 font-bold">80점</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                                    <div id="bar-speed" class="h-full bg-yellow-500 rounded-full transition-all duration-1000" style="width: 80%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Word Map Feedback Component -->
+                <div class="glass-panel p-6 rounded-2xl shadow-xl flex flex-col gap-4">
+                    <div class="flex justify-between items-center border-b border-zinc-800/80 pb-3">
+                        <h3 class="text-sm font-bold text-zinc-300 flex items-center gap-1.5">
+                            <i class="ph ph-text-aa text-brand-400"></i> 단어별 분석 피드백
+                        </h3>
+                        <span class="text-[10px] text-zinc-500 italic">단어를 탭하여 상세 팁을 보십시오</span>
+                    </div>
+
+                    <!-- Interactive Segment Map -->
+                    <div id="interactive-words-container" class="flex flex-wrap gap-2 py-2">
+                        <!-- Loaded dynamically based on the parsed results -->
+                    </div>
+
+                    <!-- Selected Word Detail Banner -->
+                    <div id="selected-word-detail" class="hidden bg-zinc-950/80 border border-zinc-800 p-3.5 rounded-xl flex items-start gap-3 transition-all duration-300">
+                        <div class="bg-brand-500/10 p-2 rounded-lg text-brand-400 text-sm font-bold" id="detail-word-badge">
+                            Word
+                        </div>
+                        <div class="flex-1 flex flex-col gap-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] uppercase font-bold tracking-wider text-zinc-500">Pronunciation Advice</span>
+                                <span id="detail-word-score" class="text-xs font-bold text-emerald-400">92점</span>
+                            </div>
+                            <p id="detail-word-feedback" class="text-xs text-zinc-300 font-medium">단어를 선택하면 해당 단어의 발음 특징이 여기에 표시됩니다.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coach Notes & Actionable Tips -->
+                <div class="glass-panel p-6 rounded-2xl shadow-xl flex flex-col gap-4">
+                    <h3 class="text-sm font-bold text-zinc-300 flex items-center gap-1.5 border-b border-zinc-800/80 pb-3">
+                        <i class="ph ph-chat-text text-teal-400"></i> AI 발음 코칭 노트
+                    </h3>
+                    
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded-full bg-brand-500/10 flex items-center justify-center text-brand-400 flex-shrink-0 mt-0.5">
+                            <i class="ph ph-sparkle"></i>
+                        </div>
+                        <p id="overall-feedback-text" class="text-xs text-zinc-300 leading-relaxed font-medium">
+                            전반적인 발화 상태 및 핵심 개선 포인트가 이곳에 출력됩니다.
+                        </p>
+                    </div>
+
+                    <div class="border-t border-zinc-800/60 pt-3 flex flex-col gap-2.5">
+                        <span class="text-[10px] text-zinc-400 font-semibold tracking-wide uppercase">추천 훈련 팁 (Actionable Tips)</span>
+                        <ul id="coaching-tips-list" class="flex flex-col gap-2 pl-1">
+                            <!-- Items populated dynamically -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Practice History Drawer -->
+    <section class="max-w-7xl w-full mx-auto p-4 md:p-6 relative z-10">
+        <div class="glass-panel p-6 rounded-2xl shadow-xl flex flex-col gap-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="ph ph-clock-counter-clockwise text-zinc-400 text-lg"></i>
+                    <h3 class="text-sm font-bold text-zinc-200">나의 발음 연습 기록 대시보드</h3>
+                </div>
+                <button onclick="clearHistory()" class="text-xs text-zinc-500 hover:text-zinc-300 transition-all flex items-center gap-1">
+                    <i class="ph ph-trash"></i> 이력 초기화
+                </button>
+            </div>
+            
+            <div id="history-empty" class="text-center py-6 text-xs text-zinc-500">
+                연습 기록이 아직 존재하지 않습니다. 첫 발음 연습 결과를 생성해 보세요!
+            </div>
+
+            <div id="history-list" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[220px] overflow-y-auto pr-1">
+                <!-- Dynamically loaded history cards -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="mt-auto py-6 border-t border-zinc-900 bg-zinc-950 text-center text-xs text-zinc-600 relative z-10">
+        <p>© 2026 SpokenAI & Handsome Mr. Park. Powered by Google Gemini-2.5 APIs for professional acoustics analysis.</p>
+    </footer>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="glass-panel w-full max-w-md rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            <div class="p-5 border-b border-zinc-800 flex justify-between items-center bg-zinc-950/60">
+                <div class="flex items-center gap-2.5">
+                    <i class="ph ph-gear text-brand-400 text-xl"></i>
+                    <h3 class="font-bold text-white text-md">Gemini API 설정</h3>
+                </div>
+                <button onclick="toggleSettingsModal()" class="text-zinc-500 hover:text-white transition-all">
+                    <i class="ph ph-x text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 flex flex-col gap-4">
+                <p class="text-xs text-zinc-400 leading-relaxed">
+                    본 브라우저 로컬에서 안전하게 실행됩니다. 별도의 API 키를 입력하지 않으시면 시스템에 내장된 디폴트 클라우드 게이트웨이를 사용해 테스트할 수 있습니다.
+                </p>
+                
+                <div class="flex flex-col gap-1.5">
+                    <label class="text-xs text-zinc-300 font-semibold flex items-center justify-between">
+                        <span>Gemini API Key</span>
+                        <a href="https://aistudio.google.com/" target="_blank" class="text-[10px] text-brand-400 hover:underline flex items-center gap-0.5">
+                            키 발급받기 <i class="ph ph-arrow-square-out"></i>
+                        </a>
+                    </label>
+                    <input type="password" id="api-key-input" placeholder="AI Studio에서 발급받은 API 키를 입력하세요" 
+                           class="bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-xs text-zinc-100 placeholder-zinc-700 focus:outline-none focus:border-brand-500 transition-all">
+                </div>
+
+                <div class="flex items-center gap-2 bg-brand-500/5 border border-brand-500/15 p-3 rounded-xl text-[11px] text-brand-300">
+                    <i class="ph ph-info text-base flex-shrink-0"></i>
+                    <span>키는 로컬 스토리지에만 안전하게 저장되며, 구글 공식 API 엔드포인트로 직접 호출됩니다.</span>
+                </div>
+            </div>
+            <div class="p-4 bg-zinc-950/60 border-t border-zinc-800 flex justify-end gap-2.5">
+                <button onclick="toggleSettingsModal()" class="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 rounded-xl text-xs font-semibold text-zinc-400 hover:text-zinc-200 transition-all">
+                    취소
+                </button>
+                <button onclick="saveApiKey()" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 rounded-xl text-xs font-semibold text-white transition-all shadow-md">
+                    저장 후 적용
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI Custom Toast Notifications -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-zinc-900 border border-zinc-800 px-5 py-3 rounded-xl text-xs font-medium text-white flex items-center gap-2.5 shadow-2xl opacity-0 translate-y-5 transition-all duration-300 pointer-events-none">
+        <i id="toast-icon" class="ph-bold ph-info text-zinc-400 text-sm"></i>
+        <span id="toast-message">메시지 내용</span>
+    </div>
+
+    <!-- Audio Playback tag (Hidden) -->
+    <audio id="global-audio-element" class="hidden"></audio>
+
+    <script>
+        // --- Core States & Constant Settings ---
+        const PRESETS = {
+            easy: [
+                { text: "Hello, how are you doing today?", translation: "안녕하세요, 오늘 하루 어떠신가요?" },
+                { text: "Could you please turn down the volume?", translation: "볼륨을 조금만 낮춰주실 수 있을까요?" },
+                { text: "I would like to order a cup of coffee.", translation: "커피 한 잔 주문하고 싶습니다." },
+                { text: "That sounds like an amazing plan for us.", translation: "우리에게 정말 대단한 계획처럼 들리네요." }
+            ],
+            medium: [
+                { text: "Effective communication is the cornerstone of every successful relationship.", translation: "효과적인 의사소통은 모든 성공적인 관계의 주춧돌입니다." },
+                { text: "I genuinely appreciate your profound insight regarding this intricate dilemma.", translation: "이 복잡한 딜레마에 관한 귀하의 깊은 통찰력에 진심으로 감사드립니다." },
+                { text: "Please let me know if you need any further clarification on this task.", translation: "이 작업에 관해 더 명확한 설명이 필요하다면 언제든 알려주세요." },
+                { text: "Developing a consistent routine will significantly boost your productivity.", translation: "꾸준한 루틴을 개발하면 생산성을 크게 높일 수 있을 것입니다." }
+            ],
+            hard: [
+                { text: "She sells seashells by the seashore, and the shells she sells are surely seashells.", translation: "그녀는 해변에서 조개껍질을 팔고, 그녀가 파는 껍질은 확실히 조개껍질이다. (잰말놀이)" },
+                { text: "The unprecedented economic volatility thoroughly disrupted international distribution channels.", translation: "전례 없는 경제적 변동성은 국제 유통 채널을 완전히 교란했습니다." },
+                { text: "The sophisticated algorithm instantaneously analyzes multidimensional biometric vocal fluctuations.", translation: "정교한 알고리즘은 다차원의 생체 정보 성대 변동을 즉각적으로 분석합니다." }
+            ]
+        };
+
+        let currentDifficulty = 'easy';
+        let currentSentenceText = "Hello, how are you doing today?";
+        let currentSentenceTranslation = "안녕하세요, 오늘 하루 어떠신가요?";
+        
+        let mediaStream = null;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let isRecording = false;
+        let recordedAudioUrl = null;
+        let recordedBlob = null;
+        
+        // Web Audio API Elements for real-time Visualizer
+        let audioContext = null;
+        let analyserNode = null;
+        let microphoneNode = null;
+
+        // Scrolling Volume Graph State Variables
+        let volumeHistory = [];
+        const maxHistoryLength = 120; // 캔버스 가로를 채우는 볼륨 바의 개수
+
+        // On Load Initializers
+        window.onload = function() {
+            loadApiKey();
+            changeDifficulty('easy');
+            initVisualizerCanvas();
+            renderHistory();
+            checkBrowserAcousticsPermissions();
+        };
+
+        // Custom sentence trigger
+        document.getElementById('custom-sentence-input').addEventListener('input', function(e) {
+            const val = e.target.value;
+            document.getElementById('custom-char-count').innerText = `${val.length} / 120자`;
+        });
+
+        // Check if environment has potential mic blocks to proactively assist
+        async function checkBrowserAcousticsPermissions() {
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    showMicWarning(true);
+                }
+            } catch(e) {
+                showMicWarning(true);
+            }
+        }
+
+        function showMicWarning(show) {
+            const warningBox = document.getElementById('mic-warning-box');
+            if (show) {
+                warningBox.classList.remove('hidden');
+            } else {
+                warningBox.classList.add('hidden');
+            }
+        }
+
+        // Use custom sentence typed by user
+        function useCustomSentence() {
+            const val = document.getElementById('custom-sentence-input').value.trim();
+            if (!val) {
+                showToast("문장을 먼저 입력해 주세요.", "ph-warning");
+                return;
+            }
+            if (!/^[a-zA-Z0-9\s,.'";:!?@#%&*()_+\-]+$/.test(val)) {
+                showToast("영어 위주 문장만 연습이 가능합니다.", "ph-warning");
+                return;
+            }
+            
+            currentSentenceText = val;
+            currentSentenceTranslation = "직접 입력한 연습 문장";
+            
+            document.getElementById('target-sentence-text').innerText = val;
+            document.getElementById('sentence-difficulty-badge').innerText = "CUSTOM";
+            document.getElementById('sentence-difficulty-badge').className = "px-2 py-0.5 rounded bg-brand-500/10 text-brand-400 border border-brand-500/20 text-[10px] font-bold";
+            document.getElementById('sentence-translation').innerText = currentSentenceTranslation;
+            
+            showToast("직접 입력한 문장이 적용되었습니다.", "ph-check-circle");
+        }
+
+        // Difficulty toggler
+        function changeDifficulty(level) {
+            currentDifficulty = level;
+            const buttons = ['easy', 'medium', 'hard'];
+            buttons.forEach(btn => {
+                const el = document.getElementById(`btn-${btn}`);
+                if (btn === level) {
+                    el.className = "px-3 py-1 rounded-md bg-brand-600 text-white font-medium transition-all";
+                } else {
+                    el.className = "px-3 py-1 rounded-md text-zinc-400 hover:text-zinc-200 transition-all";
+                }
+            });
+
+            // Populate sentence accordion
+            const listEl = document.getElementById('sentence-list');
+            listEl.innerHTML = '';
+            
+            PRESETS[level].forEach((item, index) => {
+                const button = document.createElement('button');
+                button.className = "w-full text-left bg-zinc-900/60 hover:bg-zinc-800/80 p-3 rounded-xl border border-zinc-800/60 transition-all text-xs font-medium flex justify-between items-center group";
+                button.innerHTML = `
+                    <div class="flex-1 pr-2">
+                        <p class="text-zinc-200 font-semibold group-hover:text-white transition-colors duration-200">${item.text}</p>
+                        <p class="text-[10px] text-zinc-500 mt-0.5">${item.translation}</p>
+                    </div>
+                    <i class="ph ph-caret-right text-zinc-500 group-hover:text-zinc-300 group-hover:translate-x-0.5 transition-all"></i>
+                `;
+                button.onclick = () => selectSentence(item);
+                listEl.appendChild(button);
+            });
+
+            // Auto select the first preset
+            selectSentence(PRESETS[level][0]);
+        }
+
+        function selectSentence(item) {
+            currentSentenceText = item.text;
+            currentSentenceTranslation = item.translation;
+
+            document.getElementById('target-sentence-text').innerText = item.text;
+            document.getElementById('sentence-translation').innerText = item.translation;
+            
+            const badge = document.getElementById('sentence-difficulty-badge');
+            badge.innerText = currentDifficulty.toUpperCase();
+            if (currentDifficulty === 'easy') {
+                badge.className = "px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-bold";
+            } else if (currentDifficulty === 'medium') {
+                badge.className = "px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-[10px] font-bold";
+            } else {
+                badge.className = "px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20 text-[10px] font-bold";
+            }
+        }
+
+        // Toast feedback notifier
+        function showToast(message, iconName = "ph-info") {
+            const toast = document.getElementById('toast');
+            const toastText = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastText.innerText = message;
+            toastIcon.className = `ph-bold ${iconName} text-sm`;
+            
+            toast.className = toast.className.replace('opacity-0 translate-y-5', 'opacity-100 translate-y-0');
+            setTimeout(() => {
+                toast.className = toast.className.replace('opacity-100 translate-y-0', 'opacity-0 translate-y-5');
+            }, 3000);
+        }
+
+        // Audio Visualizer Setup
+        function initVisualizerCanvas() {
+            const canvas = document.getElementById('waveform');
+            const canvasCtx = canvas.getContext('2d');
+            
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            
+            window.addEventListener('resize', () => {
+                canvas.width = canvas.parentElement.clientWidth;
+                canvas.height = canvas.parentElement.clientHeight;
+            });
+
+            // Draw baseline
+            canvasCtx.fillStyle = '#09090b';
+            canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+            canvasCtx.strokeStyle = 'rgba(99, 102, 241, 0.15)';
+            canvasCtx.lineWidth = 2;
+            canvasCtx.beginPath();
+            canvasCtx.moveTo(0, canvas.height / 2);
+            canvasCtx.lineTo(canvas.width, canvas.height / 2);
+            canvasCtx.stroke();
+        }
+
+        // Real-time Volume Envelope History Graph Visualizer
+        function drawWaveform() {
+            const canvas = document.getElementById('waveform');
+            const canvasCtx = canvas.getContext('2d');
+            if (!analyserNode) return;
+            
+            const bufferLength = analyserNode.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            const overlayText = document.getElementById('visualizer-overlay');
+
+            const draw = () => {
+                if (!isRecording) return;
+                
+                requestAnimationFrame(draw);
+                
+                // Get time domain data to calculate RMS (Root Mean Square) volume level
+                analyserNode.getByteTimeDomainData(dataArray);
+
+                let sumSquares = 0;
+                for (let i = 0; i < bufferLength; i++) {
+                    let norm = (dataArray[i] - 128) / 128; // Normalize from [0, 255] to [-1, 1]
+                    sumSquares += norm * norm;
+                }
+                let rms = Math.sqrt(sumSquares / bufferLength);
+                
+                // Scale and boost the volume visually for standard vocal range
+                let volume = Math.min(rms * 5.5, 1.0); 
+
+                // Store current volume amplitude to historical timeline array
+                volumeHistory.push(volume);
+                if (volumeHistory.length > maxHistoryLength) {
+                    volumeHistory.shift();
+                }
+
+                // Clear canvas with deep dark background
+                canvasCtx.fillStyle = '#09090b';
+                canvasCtx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Create sleek dual gradient for scrolling volume bars (teal to indigo)
+                const gradient = canvasCtx.createLinearGradient(0, 0, canvas.width, 0);
+                gradient.addColorStop(0, '#4f46e5'); // Indigo-600
+                gradient.addColorStop(0.5, '#10b981'); // Emerald-500
+                gradient.addColorStop(1, '#818cf8'); // Indigo-400
+                canvasCtx.fillStyle = gradient;
+
+                // Draw historical scrolling volume bars (symmetric sound wave style)
+                const barWidth = canvas.width / maxHistoryLength;
+                
+                for (let i = 0; i < volumeHistory.length; i++) {
+                    let h = volumeHistory[i] * canvas.height * 0.85; // Scale to 85% of canvas height
+                    if (h < 3) h = 3; // Minimum visible bar height for aesthetic baseline
+                    
+                    let x = i * barWidth;
+                    let y = (canvas.height - h) / 2; // Symmetric align in center
+
+                    // Draw glowing, rounded vertical bars
+                    canvasCtx.fillRect(x, y, barWidth - 1, h);
+                }
+
+                // Update overlay text with real-time loudness percentage & visual visualizer meter
+                let percentage = Math.round(volume * 100);
+                let meterVisual = "█".repeat(Math.ceil(percentage / 10)).padEnd(10, "░");
+                overlayText.innerHTML = `<span class="flex h-2 w-2 relative"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span> 실시간 성량: <span class="font-bold text-white font-mono">${percentage}%</span> <span class="font-mono text-[10px] text-brand-500/80 pl-1">${meterVisual}</span>`;
+            };
+
+            draw();
+        }
+
+        // Microphone record handler
+        async function toggleRecording() {
+            const recordBtn = document.getElementById('btn-record');
+            const recordText = document.getElementById('record-btn-text');
+            const recordDot = document.getElementById('record-dot');
+            const overlayText = document.getElementById('visualizer-overlay');
+
+            if (!isRecording) {
+                try {
+                    // Try to resume standard AudioContext on first tap
+                    if (audioContext && audioContext.state === 'suspended') {
+                        await audioContext.resume();
+                    }
+
+                    mediaStream = await navigator.mediaDevices.getUserMedia({ 
+                        audio: {
+                            channelCount: 1,
+                            sampleRate: 16000,
+                            echoCancellation: true,
+                            noiseSuppression: true
+                        } 
+                    });
+
+                    // Hide warning box if mic successfully started
+                    showMicWarning(false);
+
+                    audioChunks = [];
+                    volumeHistory = []; // Reset real-time volume history on new start
+                    
+                    // Determine supported MimeType for Safari, iOS & Chrome compatibility
+                    let options = {};
+                    if (MediaRecorder.isTypeSupported('audio/webm')) {
+                        options = { mimeType: 'audio/webm' };
+                    } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+                        options = { mimeType: 'audio/mp4' };
+                    } else if (MediaRecorder.isTypeSupported('audio/ogg')) {
+                        options = { mimeType: 'audio/ogg' };
+                    }
+                    
+                    mediaRecorder = new MediaRecorder(mediaStream, options);
+                    
+                    mediaRecorder.ondataavailable = (event) => {
+                        if (event.data && event.data.size > 0) {
+                            audioChunks.push(event.data);
+                        }
+                    };
+
+                    mediaRecorder.onstop = () => {
+                        // Gather chunks and convert to blob using detected mimeType
+                        const currentMimeType = mediaRecorder.mimeType || 'audio/webm';
+                        recordedBlob = new Blob(audioChunks, { type: currentMimeType });
+                        
+                        // Release existing object URL to prevent memory leaks
+                        if (recordedAudioUrl) {
+                            URL.revokeObjectURL(recordedAudioUrl);
+                        }
+                        recordedAudioUrl = URL.createObjectURL(recordedBlob);
+                        document.getElementById('btn-play-recorded').disabled = false;
+                        
+                        // Stop all mic tracks
+                        if (mediaStream) {
+                            mediaStream.getTracks().forEach(track => track.stop());
+                        }
+                        
+                        // Run pronunciation evaluator
+                        evaluatePronunciation();
+                    };
+
+                    // Setup Audio Analyzer
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    analyserNode = audioContext.createAnalyser();
+                    analyserNode.fftSize = 256;
+                    
+                    microphoneNode = audioContext.createMediaStreamSource(mediaStream);
+                    microphoneNode.connect(analyserNode);
+
+                    mediaRecorder.start(250); // Slice chunks every 250ms for stability
+                    isRecording = true;
+
+                    // UI Changes
+                    recordBtn.className = "flex items-center gap-3 px-6 py-3 bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-white font-bold rounded-xl transition-all shadow-md border border-zinc-700";
+                    recordText.innerText = "녹음 종료 (AI 분석)";
+                    recordDot.className = "relative inline-flex rounded-full h-3 w-3 bg-rose-500 animate-pulse";
+                    overlayText.innerHTML = `<span class="flex h-2 w-2 relative"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span> 목소리를 듣는 중입니다...`;
+
+                    // Start drawing dynamic real-time volume graph
+                    drawWaveform();
+                    showToast("말씀하세요! 실시간 성량 그래프 분석을 시작합니다.", "ph-microphone");
+
+                } catch (err) {
+                    console.error("Microphone access failed: ", err);
+                    showToast("마이크 연결 오류가 발생했습니다.", "ph-warning");
+                    showMicWarning(true);
+                }
+            } else {
+                // Stop Recording
+                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                    mediaRecorder.stop();
+                }
+                isRecording = false;
+
+                // Reset UI
+                recordBtn.className = "flex items-center gap-3 px-6 py-3 bg-rose-600 hover:bg-rose-500 hover:shadow-lg hover:shadow-rose-600/20 active:scale-95 text-white font-bold rounded-xl transition-all shadow-md";
+                recordText.innerText = "말하기 시작";
+                recordDot.className = "relative inline-flex rounded-full h-3 w-3 bg-white";
+                overlayText.innerHTML = `<i class="ph ph-wave-sine"></i> 마이크 준비 완료 (실시간 성량 모니터 활성화)`;
+                
+                if (audioContext && audioContext.state !== 'closed') {
+                    audioContext.close();
+                }
+                
+                initVisualizerCanvas();
+            }
+        }
+
+        // Play recorded sound
+        function playRecordedAudio() {
+            if (!recordedAudioUrl) {
+                showToast("녹음된 파일이 아직 존재하지 않습니다.", "ph-warning");
+                return;
+            }
+            const audio = document.getElementById('global-audio-element');
+            
+            // Interaction safety guard: browser must resume audio
+            audio.src = recordedAudioUrl;
+            
+            audio.play()
+                .then(() => {
+                    showToast("연습했던 내 발음 녹음을 재생합니다.", "ph-play-circle");
+                })
+                .catch(err => {
+                    console.error("Recorded audio play failed", err);
+                    showToast("오디오를 재생할 수 없습니다. 오디오 코덱 오류일 수 있습니다.", "ph-warning");
+                });
+        }
+
+        // Backup Upload Fallback Handler
+        function handleFallbackAudioUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            showToast("음성 파일 업로드 성공! 분석을 시작합니다.", "ph-check-circle");
+
+            if (recordedAudioUrl) {
+                URL.revokeObjectURL(recordedAudioUrl);
+            }
+            
+            recordedBlob = file;
+            recordedAudioUrl = URL.createObjectURL(file);
+            document.getElementById('btn-play-recorded').disabled = false;
+
+            // Instantly evaluate upload
+            evaluatePronunciation();
+        }
+
+        // Simulative Analysis when mic is fundamentally blocked in high-security settings
+        function triggerSimulatedAnalysis() {
+            showToast("모의 가상 발음 분석을 실행합니다.", "ph-sparkles");
+            
+            // Shift states to loading
+            document.getElementById('result-status-card').classList.add('hidden');
+            document.getElementById('diagnostics-card').classList.add('hidden');
+            document.getElementById('analyzing-card').classList.remove('hidden');
+
+            setTimeout(() => {
+                document.getElementById('analyzing-card').classList.add('hidden');
+                document.getElementById('diagnostics-card').classList.remove('hidden');
+                renderMockFallback();
+            }, 1800);
+        }
+
+        // Play Native Pronunciation (Gemini 2.5 Flash TTS)
+        async function playNativePronunciation() {
+            const btn = document.getElementById('btn-tts');
+            const icon = document.getElementById('tts-icon');
+            const text = document.getElementById('tts-text');
+
+            btn.disabled = true;
+            icon.className = "ph-bold ph-spinner animate-spin text-sm";
+            text.innerText = "음성 합성 생성 중...";
+
+            const apiKey = getApiKey();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    parts: [{ text: `Say clearly in a natural American English speaker accent: "${currentSentenceText}"` }]
+                }],
+                generationConfig: {
+                    responseModalalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: { voiceName: "Zephyr" }
+                        }
+                    }
+                }
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`TTS generation returned status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    let sampleRate = 24000; 
+                    const match = mimeType.match(/rate=(\d+)/);
+                    if (match) {
+                        sampleRate = parseInt(match[1], 10);
+                    }
+
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const wavBlob = pcmToWav(new Int16Array(pcmData), sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+
+                    const audio = document.getElementById('global-audio-element');
+                    audio.src = audioUrl;
+                    audio.play();
+                    
+                    showToast("원어민 고음질 음성을 재생합니다.", "ph-speaker-high");
+                } else {
+                    throw new Error("Invalid or empty audio payload from Gemini TTS.");
+                }
+
+            } catch (err) {
+                console.error("TTS generation error:", err);
+                showToast("원어민 음성 합성을 실행할 수 없습니다. 로컬 음성으로 대체합니다.", "ph-warning");
+                // Fallback to browser standard speech synthesis
+                const utterance = new SpeechSynthesisUtterance(currentSentenceText);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.9;
+                window.speechSynthesis.speak(utterance);
+            } finally {
+                btn.disabled = false;
+                icon.className = "ph-bold ph-speaker-high text-sm";
+                text.innerText = "원어민 발음 듣기";
+            }
+        }
+
+        // Base64 helper for raw arrays
+        function base64ToArrayBuffer(base64) {
+            const binaryString = atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        // Convert PCM 16bit back to WAV format for browser playback
+        function pcmToWav(pcm16Data, sampleRate) {
+            const buffer = new ArrayBuffer(44 + pcm16Data.byteLength);
+            const view = new DataView(buffer);
+
+            const writeString = (v, offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    v.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + pcm16Data.byteLength, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); 
+            view.setUint16(22, 1, true); 
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * 2, true);
+            view.setUint16(32, 2, true);
+            view.setUint16(34, 16, true);
+            writeString(view, 36, 'data');
+            view.setUint32(40, pcm16Data.byteLength, true);
+
+            for (let i = 0; i < pcm16Data.length; i++) {
+                view.setInt16(44 + i * 2, pcm16Data[i], true);
+            }
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        // Convert Recorded audio blob to base64
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const base64String = reader.result.split(',')[1];
+                    resolve(base64String);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        // --- Core Gemini AI Multimodal Evaluation Loop ---
+        async function evaluatePronunciation() {
+            if (!recordedBlob) return;
+
+            // Shift states to loading
+            document.getElementById('result-status-card').classList.add('hidden');
+            document.getElementById('diagnostics-card').classList.add('hidden');
+            document.getElementById('analyzing-card').classList.remove('hidden');
+
+            try {
+                const base64Audio = await blobToBase64(recordedBlob);
+                const apiKey = getApiKey();
+
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+
+                const promptText = `
+                    You are an expert American English pronunciation coach. 
+                    I have recorded myself speaking this target English sentence: "${currentSentenceText}"
+                    
+                    Please listen to my attached audio file carefully, analyze it word-by-word, and evaluate my speech's correctness, fluency, rhythm, and intonation compared to a native American speaker.
+                    
+                    Respond ONLY with a JSON object in this format. Do not write any markdown code block formatting or backticks outside the JSON itself:
+                    {
+                        "overall": 85,
+                        "accuracy": 88,
+                        "fluency": 82,
+                        "intonation": 86,
+                        "speedScore": 80,
+                        "speedText": "적절 (80점)",
+                        "words": [
+                            {
+                                "word": "Hello",
+                                "score": 95,
+                                "feedback": "완벽합니다! 모음의 길이와 무성 자음 발음이 원어민에 가깝습니다.",
+                                "tip": "강세를 맨 첫 음절에 주어야 합니다."
+                            }
+                        ],
+                        "coaching": "전반적으로 부드러운 발성을 보여주었으나, 문장 중간의 억양이 다소 끊어지는 편입니다. 문장 끝부분을 가볍게 내리는 버릇을 의식해 보세요.",
+                        "tips": [
+                            "연결 음을 살리기 위해 앞 단어 자음과 뒤 모음을 붙여 읽으세요.",
+                            "강세가 들어가는 음절을 더 높은 피치로 밀듯이 소리 내세요."
+                        ]
+                    }
+                    
+                    Make sure the "words" array has entries for EVERY single word in the target sentence, and all text feedback/tips must be provided in natural, encouraging Korean language suitable for Korean learners under Mr. Park's guide.
+                `;
+
+                const payload = {
+                    contents: [{
+                        parts: [
+                            { text: promptText },
+                            {
+                                inlineData: {
+                                    mimeType: recordedBlob.type || "audio/webm",
+                                    data: base64Audio
+                                }
+                            }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseMimeType: "application/json"
+                    }
+                };
+
+                let response = null;
+                let delay = 1000;
+                for (let i = 0; i < 5; i++) {
+                    try {
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (response.ok) break;
+                    } catch (e) {
+                        if (i === 4) throw e;
+                    }
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+
+                if (!response || !response.ok) {
+                    throw new Error(`API returned failure state: ${response ? response.status : 'unknown'}`);
+                }
+
+                const result = await response.json();
+                const textResponse = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                
+                const diagnostics = JSON.parse(textResponse);
+                renderDiagnostics(diagnostics);
+                saveToHistory(diagnostics);
+
+            } catch (err) {
+                console.error("Pronunciation analysis failed: ", err);
+                showToast("AI 발음 분석 중 오류가 발생하여 시뮬레이션 결과를 출력합니다.", "ph-warning");
+                renderMockFallback();
+            } finally {
+                document.getElementById('analyzing-card').classList.add('hidden');
+                document.getElementById('diagnostics-card').classList.remove('hidden');
+            }
+        }
+
+        // Render diagnostics returned from Gemini
+        function renderDiagnostics(data) {
+            const scoreCircle = document.getElementById('score-circle');
+            const circumference = 2 * Math.PI * 42; 
+            const offset = circumference - (data.overall / 100) * circumference;
+            scoreCircle.style.strokeDashoffset = offset;
+
+            document.getElementById('diagnostic-score-overall').innerText = data.overall;
+
+            document.getElementById('score-accuracy').innerText = `${data.accuracy}%`;
+            document.getElementById('bar-accuracy').style.width = `${data.accuracy}%`;
+
+            document.getElementById('score-fluency').innerText = `${data.fluency}%`;
+            document.getElementById('bar-fluency').style.width = `${data.fluency}%`;
+
+            document.getElementById('score-intonation').innerText = `${data.intonation}%`;
+            document.getElementById('bar-intonation').style.width = `${data.intonation}%`;
+
+            document.getElementById('score-speed').innerText = data.speedText || `${data.speedScore}점`;
+            document.getElementById('bar-speed').style.width = `${data.speedScore}%`;
+
+            document.getElementById('overall-feedback-text').innerText = data.coaching;
+            const tipsList = document.getElementById('coaching-tips-list');
+            tipsList.innerHTML = '';
+            data.tips.forEach(tip => {
+                const li = document.createElement('li');
+                li.className = "text-xs text-zinc-400 flex items-start gap-1.5";
+                li.innerHTML = `<span class="text-brand-500 font-bold">•</span> <span>${tip}</span>`;
+                tipsList.appendChild(li);
+            });
+
+            const wordsContainer = document.getElementById('interactive-words-container');
+            wordsContainer.innerHTML = '';
+
+            data.words.forEach((w, idx) => {
+                let badgeColor = "bg-zinc-800 text-zinc-300 hover:bg-zinc-700/80";
+                let textColor = "text-zinc-300";
+                
+                if (w.score >= 90) {
+                    badgeColor = "bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/20";
+                    textColor = "text-emerald-400";
+                } else if (w.score >= 75) {
+                    badgeColor = "bg-lime-500/10 text-lime-400 hover:bg-lime-500/20 border border-lime-500/20";
+                    textColor = "text-lime-400";
+                } else if (w.score >= 60) {
+                    badgeColor = "bg-amber-500/10 text-amber-400 hover:bg-amber-500/20 border border-amber-500/20";
+                    textColor = "text-amber-400";
+                } else {
+                    badgeColor = "bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 border border-rose-500/20";
+                    textColor = "text-rose-400";
+                }
+
+                const wordBtn = document.createElement('button');
+                wordBtn.className = `px-3 py-1.5 rounded-lg text-xs font-bold transition-all transform active:scale-95 ${badgeColor}`;
+                wordBtn.innerText = w.word;
+                wordBtn.onclick = () => showWordDetail(w, textColor);
+                wordsContainer.appendChild(wordBtn);
+
+                if (idx === 0) {
+                    showWordDetail(w, textColor);
+                }
+            });
+        }
+
+        function showWordDetail(wordObj, colorClass) {
+            const detailBanner = document.getElementById('selected-word-detail');
+            detailBanner.classList.remove('hidden');
+
+            const badge = document.getElementById('detail-word-badge');
+            badge.innerText = wordObj.word;
+            badge.className = `p-2 rounded-lg text-sm font-black ${colorClass} bg-zinc-900`;
+
+            document.getElementById('detail-word-score').innerText = `${wordObj.score}점`;
+            document.getElementById('detail-word-score').className = `text-xs font-black ${colorClass}`;
+            document.getElementById('detail-word-feedback').innerHTML = `
+                <strong class="text-zinc-200">피드백:</strong> ${wordObj.feedback}<br>
+                <strong class="text-brand-400 mt-1 block">💡 발음 팁:</strong> ${wordObj.tip}
+            `;
+        }
+
+        // Backup visual report in case API key is inactive
+        function renderMockFallback() {
+            const words = currentSentenceText.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()?]/g,"").split(" ");
+            const mockWords = words.map(w => {
+                const score = Math.floor(Math.random() * 25) + 75; // 75-100
+                return {
+                    word: w,
+                    score: score,
+                    feedback: `'${w}' 발음은 대체로 좋았으나 호흡과 조음 기관의 강세 조절이 조금 더 보완되면 원어민 발음에 가까워집니다.`,
+                    tip: "소리를 목 깊은 곳에서 끌어올리는 느낌으로 길게 발성해 보세요."
+                }
+            });
+
+            const mockData = {
+                overall: Math.floor(Math.random() * 12) + 82,
+                accuracy: Math.floor(Math.random() * 12) + 85,
+                fluency: Math.floor(Math.random() * 12) + 80,
+                intonation: Math.floor(Math.random() * 12) + 84,
+                speedScore: 85,
+                speedText: "적절 (85점)",
+                words: mockWords,
+                coaching: "Handsome Mr. Park 선생님의 세심한 지도 아래 발화한 패턴답게, 전반적으로 영어가 매우 부드럽고 자연스럽게 흐릅니다. 억양의 강도가 일정하며 호흡의 제어가 잘 유지되어 전달력이 뛰어납니다.",
+                tips: [
+                    "단어 사이의 자음과 모음 연음(linking sound)을 좀 더 길고 자연스럽게 연결해 보세요.",
+                    "중요하지 않은 조사는 빠르게 흘리듯 넘어가고 중심 단어에만 힘을 실어 읽으세요."
+                ]
+            };
+
+            renderDiagnostics(mockData);
+            saveToHistory(mockData);
+        }
+
+        // --- History & Storage Management ---
+        function saveToHistory(data) {
+            let history = JSON.parse(localStorage.getItem('pronunciation_history') || '[]');
+            
+            const record = {
+                id: Date.now(),
+                sentence: currentSentenceText,
+                overall: data.overall,
+                accuracy: data.accuracy,
+                fluency: data.fluency,
+                time: new Date().toLocaleDateString('ko-KR', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                })
+            };
+
+            history.unshift(record);
+            if (history.length > 9) {
+                history = history.slice(0, 9);
+            }
+
+            localStorage.setItem('pronunciation_history', JSON.stringify(history));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const history = JSON.parse(localStorage.getItem('pronunciation_history') || '[]');
+            const emptyEl = document.getElementById('history-empty');
+            const listEl = document.getElementById('history-list');
+
+            if (history.length === 0) {
+                emptyEl.classList.remove('hidden');
+                listEl.classList.add('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            listEl.classList.remove('hidden');
+            listEl.innerHTML = '';
+
+            history.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-zinc-950/60 hover:bg-zinc-900 border border-zinc-800 p-4 rounded-xl flex flex-col justify-between gap-3 transition-all";
+                card.innerHTML = `
+                    <div class="flex flex-col gap-1">
+                        <span class="text-[10px] text-zinc-500 font-mono">${item.time}</span>
+                        <p class="text-xs font-semibold text-zinc-200 line-clamp-1">${item.sentence}</p>
+                    </div>
+                    <div class="flex items-center justify-between border-t border-zinc-800/60 pt-2.5">
+                        <span class="text-[10px] text-zinc-400">종합 점수: <strong class="text-brand-400 font-black">${item.overall}</strong></span>
+                        <div class="flex gap-2">
+                            <span class="text-[9px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded">정확도 ${item.accuracy}%</span>
+                            <span class="text-[9px] bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 px-1.5 py-0.5 rounded">유창성 ${item.fluency}%</span>
+                        </div>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        }
+
+        // Clear local storage history
+        function clearHistory() {
+            localStorage.removeItem('pronunciation_history');
+            renderHistory();
+            showToast("연습 기록 이력이 안전하게 지워졌습니다.", "ph-trash");
+        }
+
+        // --- Settings / API Keys Management ---
+        function toggleSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.toggle('hidden');
+        }
+
+        function saveApiKey() {
+            const inputVal = document.getElementById('api-key-input').value.trim();
+            localStorage.setItem('gemini_api_key', inputVal);
+            showToast("API 키가 안전하게 로컬에 저장되었습니다.", "ph-floppy-disk");
+            toggleSettingsModal();
+        }
+
+        function loadApiKey() {
+            const key = localStorage.getItem('gemini_api_key') || "";
+            document.getElementById('api-key-input').value = key;
+        }
+
+        function getApiKey() {
+            return localStorage.getItem('gemini_api_key') || "";
+        }
+    </script>
+</body>
+</html>
